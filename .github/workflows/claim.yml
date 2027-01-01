@@ -1,0 +1,12 @@
+name: Issue Claim Bot
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+
+jobs:
+  claim:
+    uses: ostrojs/.github/.github/workflows/reusable-claim.yml@main
