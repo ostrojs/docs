@@ -1,0 +1,136 @@
+name: Deploy Docs PR Preview
+
+# Security model: runs on pull_request_target so fork docs PRs get a live preview URL
+# without ever checking out or executing untrusted code, scripts, or workflows from the PR.
+# Only regular (non-symlink, mode 100644) root-level *.md files are extracted via git blobs
+# and rendered by trusted ostrojs/ostrojs.com@master (markdown-it with html: false).
+on:
+  pull_request_target:
+    branches: [dev]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: docs-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Cloudflare Docs Preview
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout trusted site builder
+        uses: actions/checkout@v5
+        with:
+          repository: ostrojs/ostrojs.com
+          ref: master
+          path: site
+
+      - name: Checkout baseline docs branches (2.x and 1.x)
+        run: |
+          mkdir -p docs-src
+          git clone --depth 1 --branch 2.x "https://github.com/${{ github.repository }}.git" docs-src/2.x
+          git clone --depth 1 --branch 1.x "https://github.com/${{ github.repository }}.git" docs-src/1.x
+          rm -rf docs-src/2.x/.git docs-src/1.x/.git
+
+      - name: Overlay only regular root *.md files from PR head
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          case "$PR_NUMBER" in (*[!0-9]*|'') echo "Invalid PR number"; exit 1;; esac
+          mkdir -p /tmp/pr-fetch
+          git init --bare -q /tmp/pr-fetch
+          git -C /tmp/pr-fetch fetch --depth 1 "https://github.com/${BASE_REPO}.git" "refs/pull/${PR_NUMBER}/head"
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const { execFileSync } = require("node:child_process");
+
+            const dest = path.resolve("docs-src/2.x");
+            const skip = new Set(["README.md", "CONTRIBUTING.md"]);
+
+            // Remove existing page markdown files so deletions in the PR are reflected accurately
+            for (const f of fs.readdirSync(dest)) {
+              if (f.endsWith(".md") && !skip.has(f)) fs.unlinkSync(path.join(dest, f));
+            }
+
+            // Read only regular root-level blob entries (mode 100644, no subdirs, no symlinks)
+            const raw = execFileSync("git", ["-C", "/tmp/pr-fetch", "ls-tree", "-z", "FETCH_HEAD"], { encoding: "utf8" });
+            let count = 0;
+            for (const entry of raw.split("\0")) {
+              if (!entry) continue;
+              const tab = entry.indexOf("\t");
+              if (tab === -1) continue;
+              const [mode, type] = entry.slice(0, tab).split(" ");
+              const name = entry.slice(tab + 1);
+              if (mode !== "100644" || type !== "blob") continue;
+              if (name.includes("/") || name.startsWith(".") || !name.endsWith(".md") || skip.has(name)) continue;
+              const content = execFileSync("git", ["-C", "/tmp/pr-fetch", "show", `FETCH_HEAD:${name}`]);
+              fs.writeFileSync(path.join(dest, name), content);
+              count++;
+            }
+            console.log(`Extracted ${count} regular root *.md files from PR #${process.env.PR_NUMBER}.`);
+          '
+          rm -rf /tmp/pr-fetch
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Build static site with PR Markdown
+        working-directory: site
+        env:
+          DOCS_LOCAL: ${{ github.workspace }}/docs-src
+        run: |
+          npm install
+          npm run docs:fetch
+          npm run build:assets
+          npm run build:pages
+
+      - name: Upload Cloudflare preview version
+        id: upload
+        working-directory: site
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          alias_name="docs-pr-${PR_NUMBER}"
+          npx --yes wrangler@4.177.0 versions upload --preview-alias "$alias_name" --message "docs PR #${PR_NUMBER}" | tee upload.log
+          version_url=$(grep -oE 'https://[A-Za-z0-9.-]+\.workers\.dev' upload.log | head -1 || true)
+          echo "alias_url=https://${alias_name}-ostrojs-com.ostrojsframework.workers.dev" >> "$GITHUB_OUTPUT"
+          echo "version_url=${version_url}" >> "$GITHUB_OUTPUT"
+
+      - name: Create or update preview comment on PR
+        uses: actions/github-script@v7
+        env:
+          ALIAS_URL: ${{ steps.upload.outputs.alias_url }}
+          VERSION_URL: ${{ steps.upload.outputs.version_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        with:
+          script: |
+            const marker = '<!-- ostrojs-docs-preview -->';
+            const shortSha = (process.env.HEAD_SHA || '').slice(0, 7);
+            const aliasUrl = process.env.ALIAS_URL;
+            const versionUrl = process.env.VERSION_URL;
+            const body = [
+              marker,
+              `🔍 **Docs Preview Ready:** [${aliasUrl}/docs/2.x/installation](${aliasUrl}/docs/2.x/installation)`,
+              versionUrl ? `- Snapshot for \`${shortSha}\`: ${versionUrl}` : `- Commit: \`${shortSha}\``,
+              `- Built safely using \`ostrojs/ostrojs.com@master\` with this PR's Markdown files only.`
+            ].join('\n');
+
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.rest.issues.listComments({ owner, repo, issue_number, per_page: 100 });
+            const existing = comments.data.find(c => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }

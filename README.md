@@ -4,8 +4,8 @@ Source Markdown for the official OstroJS documentation published at **https://os
 
 | Branch | Purpose |
 | :--- | :--- |
-| `dev` | Default branch. Open pull requests from your fork against `dev`. |
-| `2.x` | Live docs for OstroJS 2.x. Updated only by maintainers merging `dev`. |
+| `dev` | Default branch. Open pull requests from your fork against `dev`. Every PR gets a live Cloudflare preview URL. |
+| `2.x` | Live docs for OstroJS 2.x. Merging `dev` → `2.x` automatically rebuilds and deploys **https://ostrojs.com**. |
 | `1.x` | Frozen archive of OstroJS 1.x docs. |
 
 ## Layout
