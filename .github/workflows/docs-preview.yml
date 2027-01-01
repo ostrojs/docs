@@ -50,17 +50,19 @@ jobs:
             const path = require("node:path");
             const { execFileSync } = require("node:child_process");
 
-            const dest = path.resolve("docs-src/2.x");
+            const baseDest = path.resolve("docs-src/2.x");
             const skip = new Set(["README.md", "CONTRIBUTING.md"]);
 
-            // Remove existing page markdown files so deletions in the PR are reflected accurately
-            for (const f of fs.readdirSync(dest)) {
-              if (f.endsWith(".md") && !skip.has(f)) fs.unlinkSync(path.join(dest, f));
+            // Clear previous baseline pages from both root and docs/
+            for (const f of fs.readdirSync(baseDest)) {
+              if (f.endsWith(".md") && !skip.has(f)) fs.unlinkSync(path.join(baseDest, f));
             }
+            const docsSub = path.join(baseDest, "docs");
+            fs.rmSync(docsSub, { recursive: true, force: true });
 
-            // Read only regular root-level blob entries (mode 100644, no subdirs, no symlinks)
-            const raw = execFileSync("git", ["-C", "/tmp/pr-fetch", "ls-tree", "-z", "FETCH_HEAD"], { encoding: "utf8" });
-            let count = 0;
+            // Extract only regular non-symlink *.md blobs from docs/ (preferred) or root (fallback)
+            const raw = execFileSync("git", ["-C", "/tmp/pr-fetch", "ls-tree", "-r", "-z", "FETCH_HEAD"], { encoding: "utf8" });
+            const entries = [];
             for (const entry of raw.split("\0")) {
               if (!entry) continue;
               const tab = entry.indexOf("\t");
@@ -68,12 +70,20 @@ jobs:
               const [mode, type] = entry.slice(0, tab).split(" ");
               const name = entry.slice(tab + 1);
               if (mode !== "100644" || type !== "blob") continue;
-              if (name.includes("/") || name.startsWith(".") || !name.endsWith(".md") || skip.has(name)) continue;
-              const content = execFileSync("git", ["-C", "/tmp/pr-fetch", "show", `FETCH_HEAD:${name}`]);
-              fs.writeFileSync(path.join(dest, name), content);
-              count++;
+              entries.push(name);
             }
-            console.log(`Extracted ${count} regular root *.md files from PR #${process.env.PR_NUMBER}.`);
+            const inDocs = entries.filter(n => /^docs\/[^/]+\.md$/.test(n) && !path.basename(n).startsWith("."));
+            const useDocs = inDocs.length > 0;
+            const chosen = useDocs
+              ? inDocs
+              : entries.filter(n => !n.includes("/") && !n.startsWith(".") && n.endsWith(".md") && !skip.has(n));
+            const dest = useDocs ? docsSub : baseDest;
+            fs.mkdirSync(dest, { recursive: true });
+            for (const name of chosen) {
+              const content = execFileSync("git", ["-C", "/tmp/pr-fetch", "show", `FETCH_HEAD:${name}`]);
+              fs.writeFileSync(path.join(dest, path.basename(name)), content);
+            }
+            console.log(`Extracted ${chosen.length} regular *.md files from ${useDocs ? "docs/" : "root"} (PR #${process.env.PR_NUMBER}).`);
           '
           rm -rf /tmp/pr-fetch
 

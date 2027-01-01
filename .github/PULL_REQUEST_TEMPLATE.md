@@ -11,7 +11,7 @@
 ## Checklist
 
 - [ ] My branch is based on `dev` and this PR targets `dev`
-- [ ] Only Markdown files edited (no raw HTML, scripts, or `javascript:` links)
+- [ ] Only Markdown files under `docs/` edited (no raw HTML, scripts, or `javascript:` links)
 - [ ] Internal links use `/docs/{{version}}/<slug>`
 - [ ] Dual TypeScript / JavaScript examples use `::: code-group` (TS first, then JS)
 - [ ] `node scripts/lint-docs.mjs` passes locally

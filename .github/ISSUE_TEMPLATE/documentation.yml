@@ -8,7 +8,7 @@ body:
     attributes:
       label: Documentation Page
       description: Which page on ostrojs.com/docs or Markdown file in this repo?
-      placeholder: "e.g. https://ostrojs.com/docs/2.x/routing or routing.md"
+      placeholder: "e.g. https://ostrojs.com/docs/2.x/routing or docs/routing.md"
     validations:
       required: true
   - type: textarea
