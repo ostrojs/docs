@@ -1,0 +1,27 @@
+name: Documentation Improvement
+description: Report missing, unclear, or outdated documentation on ostrojs.com/docs.
+title: "docs: "
+labels: ["documentation"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Documentation Page
+      description: Which page on ostrojs.com/docs or Markdown file in this repo?
+      placeholder: "e.g. https://ostrojs.com/docs/2.x/routing or routing.md"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What needs to be improved?
+      description: Describe what is missing, confusing, or outdated.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested change (optional)
+      description: Share a short outline or code snippet if you have one.
+    validations:
+      required: false
