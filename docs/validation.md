@@ -260,6 +260,7 @@ Below is a list of all available validation rules and their function in `@ostro/
 -   `digits:value`
 -   `digits_between:min,max`
 -   `hex`
+-   `uuid` — Validates that the field is an RFC 4122 UUID string (versions 1–5).
 
 ##### Size, Comparison & Dates
 
@@ -275,5 +276,22 @@ Below is a list of all available validation rules and their function in `@ostro/
 -   `before_or_equal:date`
 -   `exists:table,column`
 -   `unique:table,column`
+
+### UUID
+
+The field under validation must be a hyphenated RFC 4122 universally unique identifier (UUID), version 1–5. Uppercase and lowercase hexadecimal digits are accepted.
+
+::: code-group
+```ts [TS]
+await request.validate({
+    'id': 'required|uuid',
+});
+```
+```js [JS]
+await request.validate({
+    'id': 'required|uuid',
+});
+```
+:::
 
 ## Validating Arrays
