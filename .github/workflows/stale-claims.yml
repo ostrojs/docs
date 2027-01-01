@@ -1,0 +1,17 @@
+name: Release Stale Claims
+
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: read
+
+jobs:
+  release-stale-claims:
+    uses: ostrojs/.github/.github/workflows/reusable-stale-claims.yml@main
+    with:
+      warn-days: 5
+      release-days: 7
