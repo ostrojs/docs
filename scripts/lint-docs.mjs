@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const root = process.cwd();
+const repoRoot = process.cwd();
+const root = fs.existsSync(path.join(repoRoot, 'docs', 'documentation.md')) ? path.join(repoRoot, 'docs') : repoRoot;
 const SKIP = new Set(['README.md', 'CONTRIBUTING.md', 'documentation.md']);
 const pages = fs.readdirSync(root).filter((f) => f.endsWith('.md') && !SKIP.has(f));
 const slugs = new Set(pages.map((f) => f.replace(/\.md$/, '')));
@@ -35,7 +36,8 @@ for (const file of pages) {
   }
 }
 
-const nav = fs.existsSync('documentation.md') ? fs.readFileSync('documentation.md', 'utf8') : '';
+const navPath = path.join(root, 'documentation.md');
+const nav = fs.existsSync(navPath) ? fs.readFileSync(navPath, 'utf8') : '';
 if (!nav) fail('documentation.md', 'missing');
 const linked = new Set();
 for (const m of nav.matchAll(/\]\(\/docs\/\{\{version\}\}\/([a-z0-9-]+)\)/g)) {

@@ -10,8 +10,8 @@ Source Markdown for the official OstroJS documentation published at **https://os
 
 ## Layout
 
-- `documentation.md` — the sidebar (categories and pages).
-- `<slug>.md` — one file per documentation page. The file name is the URL slug (`routing.md` → `/docs/2.x/routing`).
+- `docs/documentation.md` — the sidebar (categories and pages).
+- `docs/<slug>.md` — one file per documentation page. The file name is the URL slug (`docs/routing.md` → `/docs/2.x/routing`).
 - `scripts/lint-docs.mjs` — the checks CI runs. Run `node scripts/lint-docs.mjs` locally before opening a PR.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.

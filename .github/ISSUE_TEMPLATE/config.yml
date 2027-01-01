@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Browse the Live Docs
+    url: https://ostrojs.com/docs
+    about: Read OstroJS 2.x guides and API references.
+  - name: Ask a Question / Start a Discussion
+    url: https://github.com/ostrojs/ostro/discussions
+    about: Get help with OstroJS apps or propose a new docs section.
+  - name: Report a Code Bug
+    url: https://github.com/ostrojs
+    about: Code bugs belong in the relevant @ostro/* package repository.

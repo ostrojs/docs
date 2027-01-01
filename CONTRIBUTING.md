@@ -42,8 +42,8 @@ const answer = 42;
 
 ## Adding a page
 
-1. Create `<slug>.md` with the frontmatter above.
-2. Add a link to it in `documentation.md` under the right category.
+1. Create `docs/<slug>.md` with the frontmatter above.
+2. Add a link to it in `docs/documentation.md` under the right category.
 
 ## Security
 
