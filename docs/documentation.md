@@ -28,6 +28,7 @@
   - [Asset Bundling (Vite)](/docs/{{version}}/vite)
   - [Webpack Mix](/docs/{{version}}/mix)
   - [File Storage](/docs/{{version}}/filesystem)
+  - [Helpers](/docs/{{version}}/helpers)
 - ## Security
   - [Authentication](/docs/{{version}}/authentication)
   - [Authorization](/docs/{{version}}/authorization)
