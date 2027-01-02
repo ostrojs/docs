@@ -179,6 +179,37 @@ route.view('/welcome', 'welcome', {'name' : 'Amar'});
 ```
 :::
 
+### Fallback Routes
+
+Register `router.fallback()` after your routes to handle requests that match none of them. In this example, `GET /hello` still returns the greeting. A request to an unknown path such as `GET /missing` returns a custom message with HTTP status 404.
+
+::: code-group
+```ts [TS]
+import type { HttpContext, RouteRegistrar } from '@ostro/contracts/router';
+
+export default function webRoutes(router: RouteRegistrar): void {
+    router.get('/hello', ({ response }: HttpContext) => {
+        response.send('Hello World');
+    });
+
+    router.fallback(({ response }: HttpContext) => {
+        response.status(404).send('Page not found');
+    });
+}
+```
+```js [JS]
+export default function webRoutes(router) {
+    router.get('/hello', ({ response }) => {
+        response.send('Hello World');
+    });
+
+    router.fallback(({ response }) => {
+        response.status(404).send('Page not found');
+    });
+}
+```
+:::
+
 ## Route Parameters
 
 ### Required Parameters
