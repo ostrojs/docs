@@ -39,6 +39,7 @@
   - [Query Builder](/docs/{{version}}/query)
   - [Migrations](/docs/{{version}}/migrations)
   - [Seeding](/docs/{{version}}/seeding)
+  - [Pagination](/docs/{{version}}/pagination)
 - ## Eloquent ORM
   - [Getting Started](/docs/{{version}}/eloquent)
   - [Relationships](/docs/{{version}}/eloquent-relationships)
