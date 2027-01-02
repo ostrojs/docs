@@ -94,6 +94,43 @@ if (app.environment(['local', 'staging'])) {
 ```
 :::
 
+### Multi-Environment Configuration Examples
+
+Keep a single set of config files and change only the `.env` file on each server. The config file reads values with `env()` and falls back to a default when a variable is missing, so the same code runs in `development`, `staging`, and `production` without edits:
+
+| Variable | `development` | `staging` | `production` |
+| --- | --- | --- | --- |
+| `APP_ENV` | `development` | `staging` | `production` |
+| `APP_DEBUG` | `true` | `false` | `false` |
+| `APP_URL` | `http://localhost:3000` | `https://staging.example.com` | `https://example.com` |
+
+Read those variables once in a config file. In TypeScript you can type the exported object so the rest of the application knows which values to expect; the JavaScript version is the same object without the type:
+
+::: code-group
+```ts [TS]
+// config/app.ts
+const app: { name: string; env: string; debug: boolean; url: string } = {
+    'name' : env('APP_NAME', 'OstroJS'),
+    'env' : env('APP_ENV', 'development'),
+    'debug' : env('APP_DEBUG', false),
+    'url' : env('APP_URL', 'http://localhost:3000'),
+};
+
+export default app;
+```
+```js [JS]
+// config/app.js
+module.exports = {
+    'name' : env('APP_NAME', 'OstroJS'),
+    'env' : env('APP_ENV', 'development'),
+    'debug' : env('APP_DEBUG', false),
+    'url' : env('APP_URL', 'http://localhost:3000'),
+};
+```
+:::
+
+The defaults above are safe for local development. On staging and production, set the real values in that server's `.env` file and keep `APP_DEBUG=false` outside local development, as described under [Debug Mode](/docs/{{version}}/configuration#debug-mode). Never commit a real `.env` file; see [Deployment](/docs/{{version}}/deployment) for the production checklist.
+
 ## Accessing Configuration Values
 
 The global config helper function allows you to quickly retrieve your configuration variables from anywhere in your application. The configuration values may be retrieved using "dot" syntax, which contains the file and option names. If the configuration option does not exist, a default value can be given and will be returned:
